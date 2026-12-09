@@ -15,5 +15,6 @@
 vendor/
 dist/
 
-# local binary
+# local binaries
 pinentry
+pinentry-touchid

@@ -1,0 +1,33 @@
+pinentry-touchid
+
+This fork is based on https://github.com/jorgelbg/pinentry-touchid.
+Copyright (c) 2021 Jorge Luis Betancourt. All rights reserved.
+Licensed under the Apache License, Version 2.0; see LICENSE.
+
+Local changes as of 2026-12-08:
+- main.go: Launch pinentry-mac directly for fallback password prompts,
+  use the local Assuan client for protocol escaping and decoding, check
+  prompt configuration errors, and identify pinentry-mac in error logs.
+  Fix emailRegex to match UIDs without surrounding double quotes so that
+  keys with unquoted identities are stored under the correct Keychain label.
+- password_prompt_test.go: Add regression coverage for fallback selection,
+  protocol encoding, cancellation, and prompt configuration errors.
+- pinentry_test.go: Add TestGetPINUnquotedUID to cover GPG UIDs that are
+  not wrapped in double quotes in the gpg-agent SETDESC string.
+- go-assuan/pinentry/server.go: Silently accept allow-pinentry-notify and
+  agent-awareness SETOPTION keys sent by gpg-agent.
+- AGENTS.md: New file in this fork providing repository guidelines,
+  license and modification notice policy, and commit workflow.
+- .goreleaser.yml: Include LICENSE, NOTICE, README.md, and the bundled
+  go-assuan license in release archives.
+- README.md: Add a reported test on a MacBook Pro running macOS Tahoe
+  26.7.3 and a file-level modification notice.
+- commands/commit.md: New agent-neutral commit workflow adapted from
+  PierreFritsch/bookstore, using a GitHub noreply address with GPG
+  commit signing enabled.
+
+Bundled go-assuan module:
+Copyright © Max Mazurov (fox.cpp) 2018
+Licensed under the MIT License; see go-assuan/LICENSE.
+
+This NOTICE is informational and does not modify the applicable licenses.

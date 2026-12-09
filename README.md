@@ -1,5 +1,7 @@
 # pinentry-touchid
 
+Modification notice (2026-12-08): This fork adds a reported test on a MacBook Pro running macOS Tahoe 26.7.3.
+
 <p align="center">
     <img class="center" src="https://user-images.githubusercontent.com/1291846/127916161-5803ca98-c0a2-4d1f-8479-860f4d7edc98.png" width="300" alt="pinentry-touchid logo"/>
 </p>
@@ -213,6 +215,7 @@ new one.
 
 I've tested `pinentry-touchid` in the following combinations of devices and macOS versions:
 
+* MacBook Pro, macOS Tahoe - 26.7.3
 * MacBook Pro (15-inch, 2018), macOS Catalina - 10.15.7
 * MacBook Pro (15-inch, 2018), macOS Big Sur - 11.4, 11.5.0, 11.5.1
 * MacBook Pro (16-inch, Late 2019), macOS Big Sur - 11.4, 11.5.1

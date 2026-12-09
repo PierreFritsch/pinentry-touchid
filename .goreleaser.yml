@@ -1,3 +1,4 @@
+# Modified 2026-12-08: Include fork notices and the bundled module license in archives.
 project_name: pinentry-touchid
 
 before:
@@ -57,7 +58,12 @@ brews:
       bin.install "pinentry-touchid"
 
 archives:
-- replacements:
+- files:
+    - LICENSE
+    - NOTICE
+    - README.md
+    - go-assuan/LICENSE
+  replacements:
     darwin: macos
 
 checksum:

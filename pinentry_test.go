@@ -155,6 +155,38 @@ func TestEntryNotInKeychain(t *testing.T) {
 	}
 }
 
+func TestGetPINUnquotedUID(t *testing.T) {
+	unquotedKeyDesc := `Please enter the passphrase to unlock the OpenPGP secret key:
+PierreFritsch <PierreFritsch@users.noreply.github.com>
+256-bit EDDSA key, ID 874B362F5DBE7083,
+created 2026-12-09 (main key ID 83EC4B38DC62477F221A6DB4874B362F5DBE7083).
+`
+	keychainLabel := `PierreFritsch <PierreFritsch@users.noreply.github.com> (874B362F5DBE7083)`
+	defer func() { _ = cleanKeychain(keychainLabel) }()
+
+	logger := log.New(ioutil.Discard, "", 0)
+	params := pinentry.Settings{
+		Desc:    unquotedKeyDesc,
+		KeyInfo: keyInfo,
+	}
+
+	err := storePasswordInKeychain(keychainLabel, keyInfo, []byte(testPassword))
+	if err != nil {
+		t.Fatalf("failed precreating entry in the Keychain: %s", err)
+	}
+
+	fn := GetPIN(successfulAuthFn, dummyPrompt, logger)
+	pass, pinErr := fn(params)
+
+	if pinErr != nil {
+		t.Fatalf("call to GetPIN should succeed: %s", pinErr)
+	}
+
+	if pass != testPassword {
+		t.Fatalf("password mismatch got: %s want: %s", pass, testPassword)
+	}
+}
+
 // Removes a matching entry from the "main" keychain.
 // Since the item gets added in the same process, i.e temporal build while executing the test, it
 // shouldn't request the password from the user.

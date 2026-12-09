@@ -2,6 +2,9 @@
 // Use of this source code is governed by the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 //
+// Modified 2026-12-08: Launch pinentry-mac directly for fallback prompts,
+// handle Assuan encoding and configuration errors, and update error logs.
+//
 //go:build darwin && cgo
 // +build darwin,cgo
 
@@ -49,7 +52,7 @@ var (
 	// DefaultLogLocation is the location of the log file
 	DefaultLogLocation = filepath.Join(filepath.Clean(os.TempDir()), DefaultLogFilename)
 
-	emailRegex    = regexp.MustCompile(`\"(?P<name>.*<(?P<email>.*)>)\"`)
+	emailRegex    = regexp.MustCompile(`\"?(?P<name>[^"<\n]*<(?P<email>[^>]*)>)\"?`)
 	keyIDRegex    = regexp.MustCompile(`ID (?P<keyId>.*),`) // keyID should be of exactly 8 or 16 characters
 	sshKeyIDRegex = regexp.MustCompile(`SHA256:(?P<keyId>.*)`)
 
@@ -177,38 +180,35 @@ func storePasswordInKeychain(label, keyInfo string, pin []byte) error {
 	return nil
 }
 
-// passwordPrompt uses the default pinentry-mac program for getting the password from the user
+// passwordPrompt uses pinentry-mac for getting the password from the user.
 func passwordPrompt(s pinentry.Settings) ([]byte, error) {
-	p, err := pinentryBinary.New()
+	p, err := pinentry.LaunchCustom("pinentry-mac")
 	if err != nil {
-		return []byte{}, fmt.Errorf("failed to start %q: %w", pinentryBinary.GetBinary(), err)
+		return nil, fmt.Errorf("failed to start pinentry-mac: %w", err)
 	}
-	defer p.Close()
+	defer p.Shutdown()
 
-	p.Set("title", "pinentry-touchid PIN Prompt")
-
-	// passthrough the original description that its used for creating the keychain item
-	p.Set("desc", strings.ReplaceAll(s.Desc, "\n", "\\n"))
-
-	// Enable opt-in external PIN caching (in the OS keychain).
-	// https://gist.github.com/mdeguzis/05d1f284f931223624834788da045c65#file-info-pinentry-L324
-	//
-	// Ideally if this option was not set, pinentry-mac should hide the `Save in Keychain`
-	// checkbox, but this is not the case.
-	// p.Option("allow-external-password-cache")
-	p.Set("KEYINFO", s.KeyInfo)
-	if s.Prompt != "" {
-		p.Set("PROMPT", s.Prompt)
-	} else {
-		// set "PIN" as the default prompt
-		p.Set("PROMPT", "PIN")
+	prompt := s.Prompt
+	if prompt == "" {
+		prompt = "PIN"
+	}
+	settings := [][2]string{
+		{"SETTITLE", "pinentry-touchid PIN Prompt"},
+		{"SETDESC", s.Desc},
+		{"SETKEYINFO", s.KeyInfo},
+		{"SETPROMPT", prompt},
+		{"SETREPEATERROR", s.RepeatError},
 	}
 	if s.RepeatPrompt != "" {
-		p.Set("REPEAT", s.RepeatPrompt)
+		settings = append(settings, [2]string{"SETREPEAT", s.RepeatPrompt})
 	}
-	p.Set("REPEATERROR", s.RepeatError)
+	for _, setting := range settings {
+		if _, err := p.Session.SimpleCmd(setting[0], setting[1]); err != nil {
+			return nil, fmt.Errorf("failed to configure pinentry-mac (%s): %w", setting[0], err)
+		}
+	}
 
-	return p.GetPin()
+	return p.Session.SimpleCmd("GETPIN", "")
 }
 
 func assuanError(err error) *common.Error {
@@ -307,7 +307,7 @@ func GetPIN(authFn AuthFunc, promptFn PromptFunc, logger *log.Logger) GetPinFunc
 		if !exists {
 			pin, err := promptFn(s)
 			if err != nil {
-				logger.Printf("Error calling pinentry program (%s): %s", pinentryBinary.GetBinary(), err)
+				logger.Printf("Error calling pinentry-mac: %s", err)
 			}
 
 			if len(pin) == 0 {

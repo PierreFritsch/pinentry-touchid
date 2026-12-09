@@ -122,6 +122,9 @@ func setOpt(state interface{}, key string, val string) *common.Error {
 	if strings.HasPrefix(key, "default-") {
 		return nil
 	}
+	if key == "allow-pinentry-notify" || key == "agent-awareness" {
+		return nil
+	}
 
 	return &common.Error{
 		common.ErrSrcPinentry, common.ErrUnknownOption,
